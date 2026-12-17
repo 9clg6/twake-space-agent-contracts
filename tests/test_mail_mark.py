@@ -149,6 +149,23 @@ async def test_the_gateway_refuses_a_mark_that_asks_for_nothing(client: AsyncCli
     assert refusal({"read": True, "starred": True}, schema, document) is not None
     assert refusal({"read": True}, schema, document) is None
     assert refusal({"flagged": False}, schema, document) is None
+    assert refusal({"read": True, "flagged": True}, schema, document) is None
+
+
+async def test_the_gateway_takes_a_batch_that_marks_one_thing_or_both(
+    client: AsyncClient,
+) -> None:
+    document: dict[str, Any] = (await client.get("/openapi.json")).json()
+    schema = document["paths"][f"{EMAILS}/mark"]["post"]["requestBody"]["content"][
+        "application/json"
+    ]["schema"]
+    emails = {"email_ids": ["email-1"]}
+
+    assert refusal(emails | {"read": True}, schema, document) is None
+    assert refusal(emails | {"flagged": False}, schema, document) is None
+    assert refusal(emails | {"read": True, "flagged": True}, schema, document) is None
+    assert refusal(emails, schema, document) is not None
+    assert refusal(emails | {"read": True, "starred": True}, schema, document) is not None
 
 
 async def test_an_email_id_that_is_not_one_is_not_marked(

@@ -120,7 +120,7 @@ async def test_the_gateway_refuses_a_label_that_is_not_whole(
         "schema"
     ]
 
-    assert refusal(body.values[0], schema, document) is not None
+    assert refusal(body, schema, document) is not None
     assert refusal({"name": "Suppliers", "color": "#ff8800"}, schema, document) is None
     assert refusal({"name": "Suppliers"}, schema, document) is None
 
