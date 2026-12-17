@@ -103,15 +103,26 @@ async def test_the_preview_of_a_label_on_one_email_says_which_way_it_goes(
     label = CLIENTS_QUOTED[language]
     expected = {
         ("fr", True): f"Étiqueter {PAUL['fr']} : il reçoit l'étiquette {label}",
+        ("fr", False): f"Retirer l'étiquette {label} du mail {PAUL['fr'].removeprefix('le mail ')}",
         ("en", True): f"Label {PAUL['en']}: it gets the label {label}",
         ("en", False): f"Remove the label {label} from {PAUL['en']}",
     }
-    if (language, applied) in expected:
-        assert told == expected[language, applied]
-    else:
-        # Taking a label off, in French, names the label before the email
-        assert told.startswith(f"Retirer l'étiquette {label} de ")
-        assert told.endswith(PAUL["fr"])
+    assert told == expected[language, applied]
+
+
+@pytest.mark.parametrize("sender", [True, False], ids=["with a sender", "without"])
+async def test_the_french_preview_of_a_label_taken_off_an_email_without_subject_says_du_mail(
+    client: AsyncClient, boundary: FakeBoundary, sender: bool
+) -> None:
+    extra: dict[str, Any] = {} if sender else {"from": None}
+    boundary.tmail.deliver("email-1", INBOX, subject="", **extra)
+
+    told, _ = preview_of(
+        await ask(client, "email-1", {"label_id": CLIENTS, "applied": False}, "fr")
+    )
+
+    after = " de « Paul Martin » <paul.martin@twake.test>" if sender else ""
+    assert told == f"Retirer l'étiquette « Clients » du mail sans objet{after}"
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
