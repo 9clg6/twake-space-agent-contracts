@@ -96,7 +96,7 @@ class LabeledEmails(KeywordChanges):
 _LABEL: dict[Language, tuple[str, str]] = {
     "fr": (
         "Étiqueter {email} : il reçoit l'étiquette {label}",
-        "Retirer l'étiquette {label} de {email}",
+        "Retirer l'étiquette {label} {email}",
     ),
     "en": ("Label {email}: it gets the label {label}", "Remove the label {label} from {email}"),
 }
@@ -162,8 +162,12 @@ def router(tmail: TMail, caller: CallerDependency) -> APIRouter:
         label = body.label(await tmail.labels(user))
 
         def summary(language: Language) -> str:
+            email = email_named(placement, language)
+            if language == "fr" and not body.applied:
+                # "de le mail" is "du mail"
+                email = "du " + email.removeprefix("le ")
             return _LABEL[language][not body.applied].format(
-                email=email_named(placement, language), label=_quoted(label, language)
+                email=email, label=_quoted(label, language)
             )
 
         patch = {f"keywords/{label.keyword}": True if body.applied else None}
